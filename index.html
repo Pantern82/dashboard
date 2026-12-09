@@ -145,7 +145,8 @@ function proStatus(pid){const open=S.opp.filter(o=>o.pro===pid&&!o.ferdig&&o.typ
 const COL={r:'var(--red)',y:'var(--yel)',g:'var(--grn)'};
 
 // ---------- Render ----------
-function render(){const app=document.getElementById('app');
+function render(){try{render0()}catch(e){document.getElementById('app').replaceChildren(h('div',{class:'col',style:'gap:12px;padding-top:30px'},h('h2',null,'Noe gikk galt'),h('p',{class:'muted'},String(e&&e.message||e)),h('button',{class:'ghost',onclick:()=>{view={v:'home'};sheet=null;load()}},'Prøv igjen')))}}
+function render0(){const app=document.getElementById('app');
  document.querySelectorAll('.overlay,.fab').forEach(x=>x.remove());
  if(!TOKEN){app.replaceChildren(setupView());return}
  app.replaceChildren(view.v==='home'?home():view.v==='pro'?proView():view.v==='shop'?shopView():logView());
@@ -199,11 +200,11 @@ function statusRow(){const l=S.st||[];if(!l.length)return null;const LC={'Grønn
  const when=l[0].opp?new Date(l[0].opp).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
  return h('div',{class:'col',style:'gap:6px'},h('div',{class:'row',style:'gap:8px'},l.map(s=>h('button',{class:'card',style:'flex:1;border:0;padding:10px;text-align:left;display:flex;flex-direction:column;gap:4px;border-left:6px solid '+(LC[s.lys]||'var(--border)'),onclick:()=>{if(view.st===s.sel&&s.url)window.open(s.url,'_blank');else{view.st=view.st===s.sel?null:s.sel;render()}}},
   h('span',{style:'font-weight:700;font-size:14px'},s.sel),h('span',{class:'muted',style:'font-size:12px'},s.lys==='Grønn'?'OK':s.det.split(',')[0])))),
-  view.st?(()=>{const s=l.find(x=>x.sel===view.st);return h('div',{class:'muted',style:'font-size:13px'},s.det+(s.url?' · trykk igjen for å åpne Tripletex':''))})():h('div',{class:'muted',style:'font-size:12px'},'Tripletex sjekket '+when))}
+  view.st?(()=>{const s=l.find(x=>x.sel===view.st);return h('div',{class:'muted',style:'font-size:13px'},s.det+(s.url?' · trykk igjen for å åpne':''))})():h('div',{class:'muted',style:'font-size:12px'},'Regnskap sjekket '+when))}
 function inbox(){const l=S.opp.filter(o=>!o.pro&&o.type!=='Handleliste'&&!o.ferdig).sort((a,b)=>TYPES.indexOf(a.type)-TYPES.indexOf(b.type)||a.pri-b.pri);
  if(!l.length)return null;
  return h('div',{class:'card'},h('div',{class:'row between'},h('h2',null,'Uten prosjekt'),h('span',{class:'muted',style:'font-size:14px'},l.length+' åpne')),
-  l.map(o=>{const e=item(o,null,0);e.querySelector('div[style*="flex:1"]').append(h('div',{class:'muted',style:'font-size:12px'},o.type));return e}))}
+  l.map(o=>item(o,null,0,o.type)))}
 let resetArmed=0;function confirmReset(){if(Date.now()-resetArmed<4000)return true;resetArmed=Date.now();toast('Trykk «Bytt nøkkel» igjen for å bekrefte');return false}
 
 function proView(){const p=S.pro.find(x=>x.id===view.id);if(!p){view={v:'home'};return home()}
@@ -221,7 +222,7 @@ function proView(){const p=S.pro.find(x=>x.id===view.id);if(!p){view={v:'home'};
   done.length?h('details',null,h('summary',{class:'muted'},'Ferdige ('+done.length+')'),done.map(o=>item(o,null,0))):null,
   h('button',{class:'ghost',style:'margin-top:20px;color:var(--muted)',onclick:()=>{if(view.arch){updPro(p,{[FP.status]:'Arkivert'},{status:'Arkivert'});view={v:'home'};render()}else{view.arch=true;render()}}},view.arch?'Trykk igjen for å fjerne':'Fjern prosjekt'))}
 
-function item(o,list,i){const sub=[o.frist?(o.frist<today()?'Forfalt ':'')+nice(o.frist):'',o.antall].filter(Boolean).join(' · ');
+function item(o,list,i,tag){const sub=[tag,o.frist?(o.frist<today()?'Forfalt ':'')+nice(o.frist):'',o.antall].filter(Boolean).join(' · ');
  return h('div',{class:'item'},h('button',{class:'check'+(o.ferdig?' done':''),'aria-label':o.ferdig?'Marker som ikke ferdig':'Marker som ferdig',onclick:()=>toggle(o)},o.ferdig?'✓':''),
   h('div',{style:'flex:1;min-width:0'},h('div',{style:'font-weight:600'+(o.ferdig?';text-decoration:line-through;color:var(--muted)':'')},o.tekst),sub?h('div',{class:'muted',style:'font-size:13px'},sub):null),
   list?h('button',{class:'arrow','aria-label':'Flytt opp',onclick:()=>move(list,i,-1)},'↑'):null,list?h('button',{class:'arrow','aria-label':'Flytt ned',onclick:()=>move(list,i,1)},'↓'):null)}
