@@ -198,8 +198,9 @@ function home(){const d=new Date(),se=season(d);const act=S.pro.filter(p=>p.stat
   h('div',{class:'row',style:'justify-content:center'},h('button',{class:'link',onclick:load},'Oppdater'),h('button',{class:'link',onclick:()=>{if(confirmReset()){resetToken()}}},'Bytt nøkkel')))}
 function statusRow(){const l=S.st||[];if(!l.length)return null;const LC={'Grønn':'var(--grn)','Gul':'var(--yel)','Rød':'var(--red)'};
  const when=l[0].opp?new Date(l[0].opp).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
- return h('div',{class:'col',style:'gap:6px'},h('div',{class:'row',style:'gap:8px'},l.map(s=>h('button',{class:'card',style:'flex:1;border:0;padding:10px;text-align:left;display:flex;flex-direction:column;gap:4px;border-left:6px solid '+(LC[s.lys]||'var(--border)'),onclick:()=>{if(view.st===s.sel&&s.url)window.open(s.url,'_blank');else{view.st=view.st===s.sel?null:s.sel;render()}}},
-  h('span',{style:'font-weight:700;font-size:14px'},s.sel),h('span',{class:'muted',style:'font-size:12px'},s.lys==='Grønn'?'OK':s.det.split(',')[0])))),
+ return h('div',{class:'col',style:'gap:8px'},h('div',{class:'row',style:'gap:8px;justify-content:space-around'},l.map(s=>h('button',{style:'flex:1;border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px','aria-label':s.sel+': '+s.det,onclick:()=>{if(view.st===s.sel&&s.url)window.open(s.url,'_blank');else{view.st=view.st===s.sel?null:s.sel;render()}}},
+  h('span',{style:'width:64px;height:64px;border-radius:50%;background:'+(LC[s.lys]||'var(--border)')+';box-shadow:0 0 18px '+(LC[s.lys]||'transparent')+(view.st===s.sel?';outline:3px solid var(--text);outline-offset:3px':'')}),
+  h('span',{style:'font-weight:600;font-size:13px;text-align:center;line-height:1.2'},s.sel)))),
   view.st?(()=>{const s=l.find(x=>x.sel===view.st);return h('div',{class:'muted',style:'font-size:13px'},s.det+(s.url?' · trykk igjen for å åpne':''))})():h('div',{class:'muted',style:'font-size:12px'},'Regnskap sjekket '+when))}
 function inbox(){const l=S.opp.filter(o=>!o.pro&&o.type!=='Handleliste'&&!o.ferdig).sort((a,b)=>TYPES.indexOf(a.type)-TYPES.indexOf(b.type)||a.pri-b.pri);
  if(!l.length)return null;
