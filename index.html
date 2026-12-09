@@ -70,7 +70,7 @@ let queue=store.get('dash_queue',[]);
 const drafts={};
 let lastWho=store.get('dash_who','Håvard');
 
-function h(tag,a,...kids){const e=document.createElement(tag);if(a)for(const k in a){const v=a[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='style')e.style.cssText=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)))}return e}
+function h(tag,a,...kids){const e=document.createElement(tag);if(a)for(const k in a){const v=a[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='style')e.style.cssText=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}for(const c of kids.flat(Infinity)){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)))}return e}
 function sel(v){return v&&typeof v==='object'?v.name:v}
 function links(v){return Array.isArray(v)?v.map(x=>typeof x==='string'?x:x.id):[]}
 function cells(r){return r.fields||{}}
@@ -226,16 +226,24 @@ function proView(){const p=S.pro.find(x=>x.id===view.id);if(!p){view={v:'home'};
   h('button',{class:'ghost',style:'margin-top:20px;color:var(--muted)',onclick:()=>{if(view.arch){updPro(p,{[FP.status]:'Arkivert'},{status:'Arkivert'});view={v:'home'};render()}else{view.arch=true;render()}}},view.arch?'Trykk igjen for å fjerne':'Fjern prosjekt'))}
 
 async function updOpp(o,fields,local){const old={...o};Object.assign(o,local);render();try{await write('update_records_for_table',T.opp,[{id:o.id,fields}])}catch(e){Object.assign(o,old);render();toast(errText(e))}}
-function qty(s){const m=String(s||'').match(/^\s*(\d+)(.*)$/);return m?{n:+m[1],rest:m[2]}:{n:s?1:1,rest:s&&!/^\s*\d/.test(s)?' '+String(s).trim():''}}
-function plusOne(o){const q=qty(o.antall);const v=(o.antall?q.n+1:2)+(o.antall?q.rest:'');updOpp(o,{[FO.antall]:v},{antall:v})}
-function item(o,list,i,tag){const shop=o.type==='Handleliste';const sub=[tag,o.frist?(o.frist<today()?'Forfalt ':'')+nice(o.frist):'',shop?'':o.antall].filter(Boolean).join(' · ');
+async function addAfter(o,tekst){
+ const after=S.opp.filter(x=>x.pro===o.pro&&x.type===o.type&&!x.ferdig&&x.id!==o.id&&x.pri>o.pri);const np=o.pri+1;
+ const shift=after.filter(x=>x.pri<=np+after.length).sort((a,b)=>a.pri-b.pri);let need=np;const ups=[];for(const x of shift){if(x.pri>need)break;x.pri=need+1;need=x.pri;ups.push({id:x.id,fields:{[FO.pri]:x.pri}})}
+ const f={[FO.tekst]:tekst,[FO.type]:o.type,[FO.pri]:np,[FO.ferdig]:false};if(o.pro)f[FO.pro]=[o.pro];
+ try{for(let k=0;k<ups.length;k+=10)await write('update_records_for_table',T.opp,ups.slice(k,k+10));
+  const p=await write('create_records_for_table',T.opp,[{fields:f}]);const r=(p.records||[])[0];if(!r)return;const m=mapOpp(r);Object.assign(m,{pro:o.pro,type:o.type,pri:np,tekst,ferdig:false});S.opp.push(m);view.ins=m.id;render()}
+ catch(e){toast(errText(e));load()}}
+function insRow(o){let done=false;const inp=h('input',{class:'inp',placeholder:'Ny linje','aria-label':'Ny linje',
+  onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();const v=inp.value.trim();done=true;if(v)addAfter(o,v);else{view.ins=null;render()}}},
+  onblur:()=>{if(done)return;const v=inp.value.trim();if(v)addAfter(o,v);else{view.ins=null;render()}}});
+ setTimeout(()=>inp.focus(),0);return h('div',{class:'item',style:'padding-left:50px'},inp)}
+function item(o,list,i,tag){const shop=o.type==='Handleliste';const sub=[tag,o.frist?(o.frist<today()?'Forfalt ':'')+nice(o.frist):'',o.antall].filter(Boolean).join(' · ');
  const txt=o.ferdig?h('div',{style:'font-weight:600;text-decoration:line-through;color:var(--muted)'},o.tekst):
   h('input',{class:'plain',value:o.tekst,'aria-label':'Rediger tekst',onkeydown:e=>{if(e.key==='Enter')e.target.blur()},onchange:e=>{const v=e.target.value.trim();if(!v){e.target.value=o.tekst;return}if(v!==o.tekst)updOpp(o,{[FO.tekst]:v},{tekst:v})}});
- return h('div',{class:'item'},h('button',{class:'check'+(o.ferdig?' done':''),'aria-label':o.ferdig?'Marker som ikke ferdig':'Marker som ferdig',onclick:()=>toggle(o)},o.ferdig?'✓':''),
+ return [h('div',{class:'item'},h('button',{class:'check'+(o.ferdig?' done':''),'aria-label':o.ferdig?'Marker som ikke ferdig':'Marker som ferdig',onclick:()=>toggle(o)},o.ferdig?'✓':''),
   h('div',{style:'flex:1;min-width:0'},txt,sub?h('div',{class:'muted',style:'font-size:13px'},sub):null),
-  shop&&!o.ferdig&&o.antall?h('span',{style:'font-weight:700;color:var(--amber);min-width:28px;text-align:right'},String(o.antall)):null,
-  shop&&!o.ferdig?h('button',{class:'arrow','aria-label':'Én til',style:'font-size:20px;font-weight:700;color:var(--amber)',onclick:()=>plusOne(o)},'+'):null,
-  list?h('button',{class:'arrow','aria-label':'Flytt opp',onclick:()=>move(list,i,-1)},'↑'):null,list?h('button',{class:'arrow','aria-label':'Flytt ned',onclick:()=>move(list,i,1)},'↓'):null)}
+  !o.ferdig?h('button',{class:'arrow','aria-label':'Ny linje under',style:'font-size:20px;font-weight:700;color:var(--amber)',onclick:()=>{view.ins=o.id;render()}},'+'):null,
+  list?h('button',{class:'arrow','aria-label':'Flytt opp',onclick:()=>move(list,i,-1)},'↑'):null,list?h('button',{class:'arrow','aria-label':'Flytt ned',onclick:()=>move(list,i,1)},'↓'):null),view.ins===o.id?insRow(o):null]}
 
 function shopView(){const open=S.opp.filter(o=>o.type==='Handleliste'&&!o.ferdig);const groups={};open.forEach(o=>(groups[o.pro||'']=groups[o.pro||'']||[]).push(o));
  return h('div',{class:'col',style:'gap:16px'},h('button',{class:'ghost',style:'align-self:flex-start',onclick:()=>{view={v:'home'};render()}},'‹ Tilbake'),h('h1',null,'Handleliste'),banners(),
