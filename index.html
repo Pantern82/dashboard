@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1113">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Håvard dashboard</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#0E1113;--card:#1A1F23;--card2:#232A2F;--text:#F2F4F5;--muted:#A3ADB5;--border:#2B3237;--amber:#F2B33D;--onamber:#1A1300;--red:#FF7468;--yel:#F2B33D;--grn:#4CC38A;--selbg:#3A2C0E}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Space Grotesk',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+#app{max-width:520px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px 110px;min-height:100vh}
+h1{margin:0;font-size:30px;font-weight:700}
+h2{margin:0;font-size:18px;font-weight:700}
+.muted{color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.col{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border-radius:14px;padding:14px}
+.big{border:0;border-radius:12px;background:var(--amber);color:var(--onamber);font-weight:700;font-size:17px;min-height:60px;flex:1;padding:0 14px}
+.ghost{border:1px solid var(--border);background:transparent;border-radius:12px;min-height:48px;padding:0 14px;font-weight:600}
+.chip{border:1px solid var(--border);background:var(--card);border-radius:12px;min-height:52px;flex:1;font-weight:600;font-size:16px}
+.chip.on{background:var(--selbg);color:var(--amber);border:2px solid var(--amber)}
+.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);border:0;border-radius:14px;padding:14px;min-height:104px;text-align:left;border-top:6px solid var(--grn);display:flex;flex-direction:column;gap:4px}
+.inp{width:100%;height:48px;border-radius:10px;border:1px solid var(--border);background:var(--bg);padding:0 12px;font-size:16px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.check{width:40px;height:40px;flex:none;border-radius:10px;border:2px solid var(--muted);background:transparent;font-size:20px;font-weight:700}
+.check.done{background:var(--grn);border-color:var(--grn);color:#0E1113}
+.arrow{width:36px;height:40px;border:1px solid var(--border);background:transparent;border-radius:8px;flex:none}
+.tabs{display:flex;gap:6px;overflow-x:auto}
+.tab{border:1px solid var(--border);background:transparent;border-radius:999px;padding:8px 14px;white-space:nowrap;font-weight:600}
+.tab.on{background:var(--amber);color:var(--onamber);border-color:var(--amber)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;flex-direction:column;justify-content:flex-end;z-index:10}
+.sheet{background:var(--card);border-radius:20px 20px 0 0;padding:18px 16px calc(28px + env(safe-area-inset-bottom));max-width:520px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px;max-height:92vh;overflow-y:auto}
+.fab{position:fixed;right:max(16px,calc(50vw - 244px));bottom:calc(20px + env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;border:0;background:var(--amber);color:var(--onamber);font-size:34px;font-weight:700;z-index:5}
+.banner{border-radius:12px;padding:12px 14px;font-size:14px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;z-index:20;font-weight:600;max-width:90vw}
+.vei{border:0;border-radius:14px;background:var(--amber);color:var(--onamber);height:100px;font-size:26px;font-weight:700;width:100%;display:flex;align-items:center;justify-content:center;gap:12px}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px;padding:8px;align-self:center}
+</style>
+</head>
+<body>
+<div id="app"><p class="muted">Laster…</p></div>
+<script>
+const BASE='appj66ExEBUGkYXgp',API='https://api.airtable.com/v0/'+BASE+'/';
+const T={vei:'tblWKYEfFl7RYhUaK',pro:'tblwLlSK4W3hxhyQt',opp:'tblO4g6xpUkZl6jD2'};
+const FV={besk:'fldsY1X4dI1UQzApZ',dato:'fldvd0dA4NAf17PPs',person:'fldG9PcbvL4a0cFgq',type:'fldllfCnA9KeDq8BL',turer:'fldXn1QmdVuhItVSP',timer:'fldQ3UArusJ41dttY',notat:'fldiesfbHFxcW7GDr',reg:'fldxxzfs00ygyFZvw',status:'fldMZtXHXYuWHY6cV',utbetalt:'fld20HSDxNpzMYer4'};
+const FP={navn:'fldkLEnawJRoB2FR6',pri:'fldA6zaSwehiJKzgp',status:'fldd39hXZiHPEsRxW'};
+const FO={tekst:'fldwcOh54YDxc2cmJ',pro:'fldfhKckXiwwWiL7k',type:'fldpxfq63iR9dteMv',frist:'fldwozPsifxShuD4A',pri:'fldlP41KdlUC1DR7l',ferdig:'fldsKn5BMKXpXiNJL',antall:'fldPwulYLGBc7TlKA'};
+const TYPES=['To-do','Handleliste','Idé','Senere'];
+
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let TOKEN=store.get('dash_token','');
+let S={vei:[],pro:[],opp:[]},view={v:'home'},sheet=null,err=null,loading=true,toastT=null;
+let queue=store.get('dash_queue',[]);
+let lastWho=store.get('dash_who','Håvard');
+
+function h(tag,a,...kids){const e=document.createElement(tag);if(a)for(const k in a){const v=a[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='style')e.style.cssText=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)))}return e}
+function sel(v){return v&&typeof v==='object'?v.name:v}
+function links(v){return Array.isArray(v)?v.map(x=>typeof x==='string'?x:x.id):[]}
+function cells(r){return r.fields||{}}
+function iso(d){const x=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return x.toISOString().slice(0,10)}
+const today=()=>iso(new Date());
+function nice(ds){if(!ds)return'';if(ds===today())return'i dag';return new Date(ds+'T12:00').toLocaleDateString('nb-NO',{day:'numeric',month:'short'})}
+function num(n){return String(Math.round((n||0)*10)/10).replace('.',',')}
+function season(d){const y=d.getFullYear();return{start:y+'-01-01',end:y+'-12-31',label:String(y)}}
+function toast(m){clearTimeout(toastT);document.querySelectorAll('.toast').forEach(x=>x.remove());const t=h('div',{class:'toast',role:'status'},m);document.body.append(t);toastT=setTimeout(()=>t.remove(),2600)}
+
+function mapVei(r){const c=cells(r);return{id:r.id,besk:c[FV.besk]||'',dato:c[FV.dato]||'',person:sel(c[FV.person])||'',type:sel(c[FV.type])||'',turer:c[FV.turer]||0,timer:c[FV.timer]||0,notat:c[FV.notat]||'',reg:c[FV.reg]||'',status:sel(c[FV.status])||'Aktiv'}}
+function mapPro(r){const c=cells(r);return{id:r.id,navn:c[FP.navn]||'',pri:c[FP.pri]||0,status:sel(c[FP.status])||'Aktiv'}}
+function mapOpp(r){const c=cells(r);return{id:r.id,tekst:c[FO.tekst]||'',pro:links(c[FO.pro])[0]||null,type:sel(c[FO.type])||'To-do',frist:c[FO.frist]||'',pri:c[FO.pri]||0,ferdig:!!c[FO.ferdig],antall:c[FO.antall]||''}}
+
+// ---------- Airtable ----------
+async function api(path,opt={}){
+ if(!TOKEN)throw{code:'no_token'};let r;
+ try{r=await fetch(API+path,Object.assign({},opt,{headers:{'Authorization':'Bearer '+TOKEN,'Content-Type':'application/json'}}))}catch(e){throw{code:'network'}}
+ if(!r.ok){let m='';try{const j=await r.json();m=(j.error&&(j.error.message||j.error.type||j.error))||''}catch(e){}
+  throw{code:r.status===401||r.status===403?'auth':r.status===429?'rate':'http',message:String(m),status:r.status}}
+ return r.json()}
+async function listAll(table){let out=[],offset;for(let i=0;i<50;i++){const p=await api(table+'?pageSize=100&returnFieldsByFieldId=true'+(offset?'&offset='+encodeURIComponent(offset):''));out=out.concat(p.records||[]);offset=p.offset;if(!offset)break}return out}
+async function write(tool,table,records){return api(table,{method:tool==='create_records_for_table'?'POST':'PATCH',body:JSON.stringify({records,returnFieldsByFieldId:true,typecast:true})})}
+
+function errText(e){const c=e&&e.code;
+ if(c==='auth')return'Airtable godtok ikke nøkkelen. Sjekk at den har lese- og skrivetilgang til basen «Håvard dashboard», eller legg inn en ny.';
+ if(c==='network')return'Ingen kontakt med Airtable akkurat nå.';
+ if(c==='rate')return'Airtable ber oss vente litt. Prøv igjen om et øyeblikk.';
+ return'Noe gikk galt med Airtable'+(e&&e.message?': '+e.message:'.')}
+const offlineish=e=>!navigator.onLine||(e&&['network','rate'].includes(e.code));
+
+async function load(){loading=true;render();
+ try{const [v,p,o]=await Promise.all([listAll(T.vei),listAll(T.pro),listAll(T.opp)]);
+  S={vei:v.map(mapVei),pro:p.map(mapPro),opp:o.map(mapOpp)};store.set('dash_cache',{S,at:Date.now()});err=null}
+ catch(e){err=e;const c=store.get('dash_cache',null);if(c&&!S.pro.length)S=c.S}
+ loading=false;render();flush()}
+
+async function flush(){if(!queue.length||!TOKEN||!navigator.onLine)return;const left=[];
+ for(const q of queue){
+  const dup=S.vei.some(x=>x.reg&&Math.abs(new Date(x.reg)-new Date(q.reg))<1500);
+  if(dup)continue;
+  try{const p=await write('create_records_for_table',T.vei,[{fields:q.fields}]);(p.records||[]).forEach(r=>S.vei.push(mapVei(r)))}catch(e){left.push(q)}}
+ const sent=queue.length-left.length;queue=left;store.set('dash_queue',queue);if(sent)toast(sent+' ventende registrering'+(sent>1?'er':'')+' sendt');render()}
+window.addEventListener('online',flush);
+
+// ---------- Veiarbeid ----------
+async function saveVei(o){
+ const reg=new Date().toISOString();
+ const desc=o.type==='Timearbeid'?num(o.timer)+' t: '+(o.notat||'timearbeid'):o.type;
+ const fields={[FV.besk]:o.person+' · '+desc,[FV.dato]:o.dato,[FV.person]:o.person,[FV.type]:o.type,[FV.reg]:reg,[FV.status]:'Aktiv'};
+ if(o.type==='Timearbeid'){fields[FV.timer]=o.timer;if(o.notat)fields[FV.notat]=o.notat}else fields[FV.turer]=1;
+ const summary=o.person+' · '+desc+' · '+nice(o.dato);
+ try{const p=await write('create_records_for_table',T.vei,[{fields}]);(p.records||[]).forEach(r=>S.vei.push(mapVei(r)));store.set('dash_cache',{S,at:Date.now()});sheet={k:'vei',step:'done',summary,queued:false}}
+ catch(e){if(offlineish(e)){queue.push({fields,reg});store.set('dash_queue',queue);sheet={k:'vei',step:'done',summary,queued:true}}else{sheet.saving=false;toast(errText(e))}}
+ render()}
+async function annuller(r){try{await write('update_records_for_table',T.vei,[{id:r.id,fields:{[FV.status]:'Annullert'}}]);r.status='Annullert';toast('Annullert');render()}catch(e){toast(errText(e))}}
+
+// ---------- Oppgaver / prosjekter ----------
+async function addOpp(o){const pri=Math.max(0,...S.opp.filter(x=>x.pro===o.pro&&x.type===o.type).map(x=>x.pri))+1;
+ const f={[FO.tekst]:o.tekst,[FO.type]:o.type,[FO.pri]:pri,[FO.ferdig]:false};if(o.pro)f[FO.pro]=[o.pro];if(o.frist)f[FO.frist]=o.frist;if(o.antall)f[FO.antall]=o.antall;
+ try{const p=await write('create_records_for_table',T.opp,[{fields:f}]);(p.records||[]).forEach(r=>{const m=mapOpp(r);m.pro=o.pro;m.type=o.type;m.pri=pri;m.tekst=o.tekst;m.frist=o.frist||'';m.antall=o.antall||'';S.opp.push(m)});render();return true}catch(e){toast(errText(e));return false}}
+async function toggle(o){o.ferdig=!o.ferdig;render();try{await write('update_records_for_table',T.opp,[{id:o.id,fields:{[FO.ferdig]:o.ferdig}}])}catch(e){o.ferdig=!o.ferdig;render();toast(errText(e))}}
+async function move(list,i,d){const a=list[i],b=list[i+d];if(!b)return;const pa=a.pri,pb=b.pri===pa?pa+d:b.pri;a.pri=pb;b.pri=pa;render();
+ try{await write('update_records_for_table',T.opp,[{id:a.id,fields:{[FO.pri]:a.pri}},{id:b.id,fields:{[FO.pri]:b.pri}}])}catch(e){a.pri=pa;b.pri=pb;render();toast(errText(e))}}
+async function addPro(navn){const pri=Math.max(0,...S.pro.map(p=>p.pri))+1;try{const p=await write('create_records_for_table',T.pro,[{fields:{[FP.navn]:navn,[FP.pri]:pri,[FP.status]:'Aktiv'}}]);(p.records||[]).forEach(r=>{const m=mapPro(r);m.navn=navn;m.pri=pri;S.pro.push(m)});render()}catch(e){toast(errText(e))}}
+async function movePro(list,i,d){const a=list[i],b=list[i+d];if(!b)return;const pa=a.pri,pb=b.pri===pa?pa+d:b.pri;a.pri=pb;b.pri=pa;render();
+ try{await write('update_records_for_table',T.pro,[{id:a.id,fields:{[FP.pri]:a.pri}},{id:b.id,fields:{[FP.pri]:b.pri}}])}catch(e){a.pri=pa;b.pri=pb;render();toast(errText(e))}}
+async function updPro(p,fields,local){const old={...p};Object.assign(p,local);render();try{await write('update_records_for_table',T.pro,[{id:p.id,fields}])}catch(e){Object.assign(p,old);render();toast(errText(e))}}
+
+function proStatus(pid){const open=S.opp.filter(o=>o.pro===pid&&!o.ferdig&&o.type==='To-do');let worst='g',when='';
+ for(const o of open){if(!o.frist)continue;const d=Math.round((new Date(o.frist+'T12:00')-new Date(today()+'T12:00'))/864e5);
+  const s=d<=3?'r':d<=14?'y':'g';if(s==='r'||(s==='y'&&worst==='g')){worst=s;when=d<0?'forfalt':d===0?'i dag':d+' dager'}}
+ const next=open.slice().sort((a,b)=>a.pri-b.pri)[0];return{s:worst,when,next:next?next.tekst:'Ingen åpne oppgaver'}}
+const COL={r:'var(--red)',y:'var(--yel)',g:'var(--grn)'};
+
+// ---------- Render ----------
+function render(){const app=document.getElementById('app');
+ document.querySelectorAll('.overlay,.fab').forEach(x=>x.remove());
+ if(!TOKEN){app.replaceChildren(setupView());return}
+ app.replaceChildren(view.v==='home'?home():view.v==='pro'?proView():view.v==='shop'?shopView():logView());
+ if(view.v!=='log')document.body.append(h('button',{class:'fab','aria-label':'Legg til','onclick':()=>{sheet={k:'add',type:'To-do',pro:view.v==='pro'?view.id:null};render()}},'+'));
+ if(sheet)document.body.append(sheet.k==='vei'?veiSheet():addSheet())}
+
+function setupView(){let t;
+ return h('form',{class:'col',style:'gap:16px;padding-top:30px',onsubmit:e=>{e.preventDefault();const v=t.value.trim();if(!v)return;TOKEN=v;store.set('dash_token',v);view={v:'home'};err=null;load()}},
+  h('h1',null,'Koble til Airtable'),
+  h('p',{class:'muted'},'Lim inn Airtable-nøkkelen din (den starter med «pat»). Den lagres bare på denne telefonen og sendes kun til Airtable.'),
+  t=h('input',{class:'inp',type:'password',placeholder:'pat…',autocomplete:'off','aria-label':'Airtable-nøkkel'}),
+  h('button',{class:'big',type:'submit'},'Koble til'))}
+function resetToken(){TOKEN='';store.del('dash_token');err=null;render()}
+
+function banners(){const out=[];
+ if(err){const b=h('div',{class:'banner col',style:'background:#3B1714;color:var(--red)'},errText(err),h('button',{class:'ghost',onclick:load},'Prøv igjen'));
+  if(err.code==='auth')b.append(h('button',{class:'ghost',onclick:resetToken},'Legg inn ny nøkkel'));out.push(b)}
+ if(queue.length)out.push(h('div',{class:'banner',style:'background:var(--selbg);color:var(--amber)'},queue.length+' registrering'+(queue.length>1?'er':'')+' venter på nett og sendes automatisk.'));
+ return out}
+
+function home(){const d=new Date(),se=season(d);const act=S.pro.filter(p=>p.status!=='Arkivert').sort((a,b)=>a.pri-b.pri);
+ const st=act.map(p=>({p,...proStatus(p.id)}));const red=st.filter(x=>x.s==='r').length;
+ const sv=S.vei.filter(v=>v.status!=='Annullert'&&v.dato>=se.start&&v.dato<=se.end);
+ const tur=v=>v.turer||1;
+ const sum=who=>{const x=sv.filter(v=>v.person===who);return{hel:x.filter(v=>v.type==='Brøyting hel tur').reduce((a,v)=>a+tur(v),0),halv:x.filter(v=>v.type==='Brøyting halv tur').reduce((a,v)=>a+tur(v),0),t:x.reduce((a,v)=>a+(v.timer||0),0)}};
+ const line=who=>{const s=sum(who);return who+': '+s.hel+' hele, '+s.halv+' halve, '+num(s.t)+' t'};
+ const shopN=S.opp.filter(o=>o.type==='Handleliste'&&!o.ferdig).length;
+ let newPro=null;
+ return h('div',{class:'col',style:'gap:18px'},
+  h('div',{class:'row between',style:'align-items:flex-end'},h('div',null,h('div',{class:'muted',style:'font-size:14px'},d.toLocaleDateString('nb-NO',{weekday:'long',day:'numeric',month:'long'})),h('h1',null,'Hei, Håvard')),
+   red?h('span',{class:'pill',style:'background:#3B1714;color:var(--red)'},red+' haster'):h('span',{class:'pill',style:'background:#12301F;color:var(--grn)'},'Alt i rute')),
+  banners(),
+  loading&&!S.pro.length?h('p',{class:'muted'},'Henter data fra Airtable…'):null,
+  h('button',{class:'vei',onclick:()=>{sheet={k:'vei',step:'who',who:lastWho,dato:today(),timer:1,notat:''};render()}},'Veiarbeid'),
+  h('button',{class:'card',style:'border:0;text-align:left;display:flex;flex-direction:column;gap:4px',onclick:()=>{view={v:'log'};render()}},
+   h('div',{class:'row between'},h('span',{style:'font-weight:700'},'Veiarbeid '+se.label),h('span',{class:'muted',style:'font-size:14px'},'Se logg ›')),
+   h('div',{class:'muted',style:'font-size:14px'},line('Håvard')),h('div',{class:'muted',style:'font-size:14px'},line('Far'))),
+  h('div',{class:'row between'},h('h2',null,'Prosjekter'),h('div',{class:'row',style:'gap:6px'},h('button',{class:'ghost',style:'min-height:40px',onclick:()=>{view={v:'shop'};render()}},'Handleliste ('+shopN+')'),h('button',{class:'ghost',style:'min-height:40px'+(view.edit?';background:var(--amber);color:var(--onamber);border-color:var(--amber)':''),onclick:()=>{view.edit=!view.edit;view.rm=null;render()}},view.edit?'Ferdig':'Rediger'))),
+  view.edit?h('div',{class:'col',style:'gap:8px'},h('div',{class:'muted',style:'font-size:14px'},'Endre rekkefølge med pilene. Fjernede prosjekter arkiveres, så ingenting går tapt.'),act.map((p,i)=>h('div',{class:'card row',style:'padding:10px 12px'},
+   h('span',{style:'flex:1;font-weight:700;font-size:17px'},p.navn),
+   h('button',{class:'arrow','aria-label':'Flytt opp',onclick:()=>movePro(act,i,-1)},'↑'),h('button',{class:'arrow','aria-label':'Flytt ned',onclick:()=>movePro(act,i,1)},'↓'),
+   h('button',{class:'ghost',style:'min-height:40px;color:var(--red);border-color:'+(view.rm===p.id?'var(--red)':'var(--border)'),onclick:()=>{if(view.rm===p.id){view.rm=null;updPro(p,{[FP.status]:'Arkivert'},{status:'Arkivert'})}else{view.rm=p.id;render()}}},view.rm===p.id?'Sikker?':'Fjern')))):
+  h('div',{class:'grid2'},st.map(x=>h('button',{class:'tile',style:'border-top-color:'+COL[x.s],onclick:()=>{view={v:'pro',id:x.p.id,tab:'To-do'};render()}},
+   h('span',{style:'font-weight:700;font-size:18px'},x.p.navn),h('span',{class:'muted',style:'font-size:14px'},x.next),x.when?h('span',{style:'font-size:13px;font-weight:700;color:'+COL[x.s]},x.when):null))),
+  h('form',{class:'row',onsubmit:e=>{e.preventDefault();const v=newPro.value.trim();if(v){addPro(v);newPro.value=''}}},
+   newPro=h('input',{class:'inp',placeholder:'Nytt prosjekt','aria-label':'Nytt prosjekt'}),h('button',{class:'ghost',type:'submit'},'Legg til')),
+  h('div',{class:'row',style:'justify-content:center'},h('button',{class:'link',onclick:load},'Oppdater'),h('button',{class:'link',onclick:()=>{if(confirmReset()){resetToken()}}},'Bytt nøkkel')))}
+let resetArmed=0;function confirmReset(){if(Date.now()-resetArmed<4000)return true;resetArmed=Date.now();toast('Trykk «Bytt nøkkel» igjen for å bekrefte');return false}
+
+function proView(){const p=S.pro.find(x=>x.id===view.id);if(!p){view={v:'home'};return home()}
+ const all=S.opp.filter(o=>o.pro===p.id);const list=all.filter(o=>o.type===view.tab&&!o.ferdig).sort((a,b)=>a.pri-b.pri);const done=all.filter(o=>o.type===view.tab&&o.ferdig);
+ let inp,ex,inp2;
+ return h('div',{class:'col',style:'gap:16px'},
+  h('div',{class:'row between'},h('button',{class:'ghost',onclick:()=>{view={v:'home'};render()}},'‹ Tilbake'),h('button',{class:'ghost',onclick:()=>{view.rename=!view.rename;render()}},view.rename?'Avbryt':'Endre navn')),
+  view.rename?h('form',{class:'row',onsubmit:e=>{e.preventDefault();const v=inp.value.trim();if(v){view.rename=false;updPro(p,{[FP.navn]:v},{navn:v})}}},inp=h('input',{class:'inp',value:p.navn,'aria-label':'Prosjektnavn'}),h('button',{class:'big',type:'submit',style:'flex:none;min-height:48px'},'Lagre')):h('h1',null,p.navn),
+  banners(),
+  h('div',{class:'tabs'},TYPES.map(t=>h('button',{class:'tab'+(view.tab===t?' on':''),onclick:()=>{view.tab=t;render()}},t+' ('+all.filter(o=>o.type===t&&!o.ferdig).length+')'))),
+  h('form',{class:'col',onsubmit:async e=>{e.preventDefault();const v=inp2.value.trim();if(!v)return;const ok=await addOpp({tekst:v,type:view.tab,pro:p.id,frist:view.tab==='To-do'?ex.value:'',antall:view.tab==='Handleliste'?ex.value:''});if(ok)inp2.value=''}},
+   h('div',{class:'row'},(inp2=h('input',{class:'inp',placeholder:view.tab==='Handleliste'?'Vare':view.tab==='Idé'?'Ny idé':'Ny oppgave','aria-label':'Ny'})),h('button',{class:'big',type:'submit',style:'flex:none;min-height:48px'},'+')),
+   view.tab==='To-do'?h('label',{class:'row muted',style:'font-size:14px'},'Frist',ex=h('input',{type:'date',class:'inp',style:'flex:1'})):view.tab==='Handleliste'?(ex=h('input',{class:'inp',placeholder:'Antall eller butikk (valgfritt)','aria-label':'Antall'})):(ex={value:''},null)),
+  h('div',null,list.length?list.map((o,i)=>item(o,list,i)):h('p',{class:'muted'},'Ingenting her ennå.')),
+  done.length?h('details',null,h('summary',{class:'muted'},'Ferdige ('+done.length+')'),done.map(o=>item(o,null,0))):null,
+  h('button',{class:'ghost',style:'margin-top:20px;color:var(--muted)',onclick:()=>{if(view.arch){updPro(p,{[FP.status]:'Arkivert'},{status:'Arkivert'});view={v:'home'};render()}else{view.arch=true;render()}}},view.arch?'Trykk igjen for å fjerne':'Fjern prosjekt'))}
+
+function item(o,list,i){const sub=[o.frist?(o.frist<today()?'Forfalt ':'')+nice(o.frist):'',o.antall].filter(Boolean).join(' · ');
+ return h('div',{class:'item'},h('button',{class:'check'+(o.ferdig?' done':''),'aria-label':o.ferdig?'Marker som ikke ferdig':'Marker som ferdig',onclick:()=>toggle(o)},o.ferdig?'✓':''),
+  h('div',{style:'flex:1;min-width:0'},h('div',{style:'font-weight:600'+(o.ferdig?';text-decoration:line-through;color:var(--muted)':'')},o.tekst),sub?h('div',{class:'muted',style:'font-size:13px'},sub):null),
+  list?h('button',{class:'arrow','aria-label':'Flytt opp',onclick:()=>move(list,i,-1)},'↑'):null,list?h('button',{class:'arrow','aria-label':'Flytt ned',onclick:()=>move(list,i,1)},'↓'):null)}
+
+function shopView(){const open=S.opp.filter(o=>o.type==='Handleliste'&&!o.ferdig);const groups={};open.forEach(o=>(groups[o.pro||'']=groups[o.pro||'']||[]).push(o));
+ return h('div',{class:'col',style:'gap:16px'},h('button',{class:'ghost',style:'align-self:flex-start',onclick:()=>{view={v:'home'};render()}},'‹ Tilbake'),h('h1',null,'Handleliste'),banners(),
+  open.length?Object.keys(groups).map(k=>{const p=S.pro.find(x=>x.id===k);const l=groups[k].sort((a,b)=>a.pri-b.pri);return h('div',null,h('h2',{style:'margin-top:6px'},p?p.navn:'Uten prosjekt'),l.map(o=>item(o,null,0)))}):h('p',{class:'muted'},'Ingenting å kjøpe.'))}
+
+function logView(){const se=season(new Date());const l=S.vei.filter(v=>v.dato>=se.start&&v.dato<=se.end).sort((a,b)=>(b.dato+b.reg).localeCompare(a.dato+a.reg));
+ return h('div',{class:'col',style:'gap:16px'},h('button',{class:'ghost',style:'align-self:flex-start',onclick:()=>{view={v:'home'};render()}},'‹ Tilbake'),h('h1',null,'Veiarbeid '+se.label),banners(),
+  h('div',null,l.length?l.map(v=>h('div',{class:'item',style:v.status==='Annullert'?'opacity:.5':''},
+   h('div',{style:'flex:1;min-width:0'},h('div',{style:'font-weight:600'+(v.status==='Annullert'?';text-decoration:line-through':'')},v.person+' · '+(v.type==='Timearbeid'?num(v.timer)+' t':v.type.replace('Brøyting ','Brøyting, ')+((v.turer||1)>1?' ×'+v.turer:''))),
+    h('div',{class:'muted',style:'font-size:13px'},nice(v.dato)+(v.notat?' · '+v.notat:'')+(v.status==='Annullert'?' · annullert':''))),
+   v.status!=='Annullert'?h('button',{class:'ghost',style:'min-height:40px;font-size:14px',onclick:()=>{if(view.conf===v.id){view.conf=null;annuller(v)}else{view.conf=v.id;render()}}},view.conf===v.id?'Sikker?':'Annuller'):null)):h('p',{class:'muted'},'Ingen registreringer i år.')))}
+
+function veiSheet(){const s=sheet;const close=()=>{sheet=null;render()};let body;
+ if(s.step==='who')body=[h('div',{class:'row'},['Håvard','Far'].map(w=>h('button',{class:'chip'+(s.who===w?' on':''),onclick:()=>{s.who=w;lastWho=w;store.set('dash_who',w);render()}},w==='Håvard'?'Meg':'Far'))),
+  h('label',{class:'row muted',style:'font-size:15px'},'Dato',h('input',{type:'date',class:'inp',style:'flex:1',max:today(),value:s.dato,onchange:e=>{s.dato=e.target.value||today();render()}})),
+  h('div',{class:'muted',style:'font-size:14px'},'Registreres på '+(s.who==='Håvard'?'deg':'far')+', '+nice(s.dato)),
+  h('div',{class:'row'},h('button',{class:'big',style:'min-height:68px',onclick:()=>{s.step='b';render()}},'Brøyting'),h('button',{class:'big',style:'min-height:68px',onclick:()=>{s.step='t';render()}},'Timearbeid'))];
+ else if(s.step==='b')body=[h('div',{class:'row'},['Brøyting hel tur','Brøyting halv tur'].map(t=>h('button',{class:'big',style:'min-height:80px',disabled:s.saving,onclick:()=>{s.saving=true;render();saveVei({person:s.who,dato:s.dato,type:t})}},t.endsWith('hel tur')?'Hel tur':'Halv tur'))),h('button',{class:'ghost',onclick:()=>{s.step='who';render()}},'‹ Tilbake')];
+ else if(s.step==='t'){body=[h('div',{class:'row',style:'justify-content:center;gap:20px'},h('button',{class:'check',style:'width:60px;height:60px;border-radius:50%','aria-label':'Mindre',onclick:()=>{s.timer=Math.max(0.5,s.timer-0.5);render()}},'−'),h('span',{style:'font-size:30px;font-weight:700;min-width:90px;text-align:center'},num(s.timer)+' t'),h('button',{class:'check',style:'width:60px;height:60px;border-radius:50%','aria-label':'Mer',onclick:()=>{s.timer+=0.5;render()}},'+')),
+  h('label',{class:'col muted',style:'font-size:14px;gap:6px'},'Hva ble gjort',h('input',{class:'inp',value:s.notat,placeholder:'Gruset bakken',oninput:e=>{s.notat=e.target.value}})),
+  h('div',{class:'row'},h('button',{class:'big',disabled:s.saving,onclick:()=>{s.saving=true;render();saveVei({person:s.who,dato:s.dato,type:'Timearbeid',timer:s.timer,notat:s.notat.trim()})}},s.saving?'Lagrer…':'Lagre')),h('button',{class:'ghost',onclick:()=>{s.step='who';render()}},'‹ Tilbake')]}
+ else body=[h('div',{style:'text-align:center;font-size:24px;font-weight:700;color:'+(s.queued?'var(--amber)':'var(--grn)')},s.queued?'Lagret på telefonen':'✓ Lagret'),h('div',{class:'muted',style:'text-align:center'},s.summary),s.queued?h('div',{class:'muted',style:'text-align:center;font-size:14px'},'Sendes til Airtable når du får nett.'):null,h('div',{class:'row'},h('button',{class:'big',onclick:close},'Ferdig'))];
+ return h('div',{class:'overlay',onclick:e=>{if(e.target===e.currentTarget)close()}},h('div',{class:'sheet'},h('div',{class:'row between'},h('h2',{style:'font-size:22px'},'Veiarbeid'),h('button',{class:'ghost','aria-label':'Lukk',style:'width:48px;padding:0',onclick:close},'×')),body))}
+
+function addSheet(){const s=sheet;const close=()=>{sheet=null;render()};let t;const act=S.pro.filter(p=>p.status!=='Arkivert').sort((a,b)=>a.pri-b.pri);
+ return h('div',{class:'overlay',onclick:e=>{if(e.target===e.currentTarget)close()}},h('form',{class:'sheet',onsubmit:async e=>{e.preventDefault();const v=t.value.trim();if(!v){s.err=true;render();return}s.text=v;if(await addOpp({tekst:v,type:s.type,pro:s.pro})){toast('Lagt til');close()}}},
+  h('div',{class:'row between'},h('h2',{style:'font-size:22px'},'Legg til'),h('button',{type:'button',class:'ghost','aria-label':'Lukk',style:'width:48px;padding:0',onclick:close},'×')),
+  t=h('input',{class:'inp',placeholder:'Hva tenker du på?','aria-label':'Tekst',value:s.text||'',oninput:e=>{s.text=e.target.value;s.err=false}}),
+  s.err?h('div',{style:'color:var(--red);font-size:13px'},'Skriv noe først'):null,
+  h('div',{class:'tabs',style:'flex-wrap:wrap'},TYPES.map(x=>h('button',{type:'button',class:'tab'+(s.type===x?' on':''),onclick:()=>{s.text=t.value;s.type=x;render()}},x))),
+  h('div',{class:'tabs',style:'flex-wrap:wrap'},[{id:null,navn:'Uten prosjekt'}].concat(act).map(p=>h('button',{type:'button',class:'tab'+(s.pro===p.id?' on':''),onclick:()=>{s.text=t.value;s.pro=p.id;render()}},p.navn))),
+  h('div',{class:'row'},h('button',{class:'big',type:'submit'},'Lagre'))))}
+
+// ---------- Start ----------
+(function(){const c=store.get('dash_cache',null);if(c)S=c.S;if(TOKEN)load();else{loading=false;render()}})();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&TOKEN)load()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
