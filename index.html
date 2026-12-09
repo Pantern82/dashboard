@@ -188,9 +188,14 @@ function home(){const d=new Date(),se=season(d);const act=S.pro.filter(p=>p.stat
    h('button',{class:'ghost',style:'min-height:40px;color:var(--red);border-color:'+(view.rm===p.id?'var(--red)':'var(--border)'),onclick:()=>{if(view.rm===p.id){view.rm=null;updPro(p,{[FP.status]:'Arkivert'},{status:'Arkivert'})}else{view.rm=p.id;render()}}},view.rm===p.id?'Sikker?':'Fjern')))):
   h('div',{class:'grid2'},st.map(x=>h('button',{class:'tile',style:'border-top-color:'+COL[x.s],onclick:()=>{view={v:'pro',id:x.p.id,tab:'To-do'};render()}},
    h('span',{style:'font-weight:700;font-size:18px'},x.p.navn),h('span',{class:'muted',style:'font-size:14px'},x.next),x.when?h('span',{style:'font-size:13px;font-weight:700;color:'+COL[x.s]},x.when):null))),
+  inbox(),
   h('form',{class:'row',onsubmit:e=>{e.preventDefault();const v=newPro.value.trim();if(v){addPro(v);newPro.value=''}}},
    newPro=h('input',{class:'inp',placeholder:'Nytt prosjekt','aria-label':'Nytt prosjekt'}),h('button',{class:'ghost',type:'submit'},'Legg til')),
   h('div',{class:'row',style:'justify-content:center'},h('button',{class:'link',onclick:load},'Oppdater'),h('button',{class:'link',onclick:()=>{if(confirmReset()){resetToken()}}},'Bytt nøkkel')))}
+function inbox(){const l=S.opp.filter(o=>!o.pro&&o.type!=='Handleliste'&&!o.ferdig).sort((a,b)=>TYPES.indexOf(a.type)-TYPES.indexOf(b.type)||a.pri-b.pri);
+ if(!l.length)return null;
+ return h('div',{class:'card'},h('div',{class:'row between'},h('h2',null,'Uten prosjekt'),h('span',{class:'muted',style:'font-size:14px'},l.length+' åpne')),
+  l.map(o=>{const e=item(o,null,0);e.querySelector('div[style*="flex:1"]').append(h('div',{class:'muted',style:'font-size:12px'},o.type));return e}))}
 let resetArmed=0;function confirmReset(){if(Date.now()-resetArmed<4000)return true;resetArmed=Date.now();toast('Trykk «Bytt nøkkel» igjen for å bekrefte');return false}
 
 function proView(){const p=S.pro.find(x=>x.id===view.id);if(!p){view={v:'home'};return home()}
