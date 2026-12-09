@@ -54,7 +54,8 @@ h2{margin:0;font-size:18px;font-weight:700}
 <div id="app"><p class="muted">Laster…</p></div>
 <script>
 const BASE='appj66ExEBUGkYXgp',API='https://api.airtable.com/v0/'+BASE+'/';
-const T={vei:'tblWKYEfFl7RYhUaK',pro:'tblwLlSK4W3hxhyQt',opp:'tblO4g6xpUkZl6jD2'};
+const T={vei:'tblWKYEfFl7RYhUaK',pro:'tblwLlSK4W3hxhyQt',opp:'tblO4g6xpUkZl6jD2',st:'tblp40kqdPb5VlqXH'};
+const FS={sel:'flddyKIPLycDkGH9h',lys:'fldko3QP0cFHQyfsl',det:'fld6ZjDdjrFdtzS1g',url:'fldyiN0Nayhp8VsI1',opp:'fldHzVhbVxpEEDi7I'};
 const FV={besk:'fldsY1X4dI1UQzApZ',dato:'fldvd0dA4NAf17PPs',person:'fldG9PcbvL4a0cFgq',type:'fldllfCnA9KeDq8BL',turer:'fldXn1QmdVuhItVSP',timer:'fldQ3UArusJ41dttY',notat:'fldiesfbHFxcW7GDr',reg:'fldxxzfs00ygyFZvw',status:'fldMZtXHXYuWHY6cV',utbetalt:'fld20HSDxNpzMYer4'};
 const FP={navn:'fldkLEnawJRoB2FR6',pri:'fldA6zaSwehiJKzgp',status:'fldd39hXZiHPEsRxW'};
 const FO={tekst:'fldwcOh54YDxc2cmJ',pro:'fldfhKckXiwwWiL7k',type:'fldpxfq63iR9dteMv',frist:'fldwozPsifxShuD4A',pri:'fldlP41KdlUC1DR7l',ferdig:'fldsKn5BMKXpXiNJL',antall:'fldPwulYLGBc7TlKA'};
@@ -64,6 +65,7 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 let TOKEN=store.get('dash_token','');
 let S={vei:[],pro:[],opp:[]},view={v:'home'},sheet=null,err=null,loading=true,toastT=null;
 let queue=store.get('dash_queue',[]);
+const drafts={};
 let lastWho=store.get('dash_who','Håvard');
 
 function h(tag,a,...kids){const e=document.createElement(tag);if(a)for(const k in a){const v=a[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='style')e.style.cssText=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)))}return e}
@@ -99,8 +101,8 @@ function errText(e){const c=e&&e.code;
 const offlineish=e=>!navigator.onLine||(e&&['network','rate'].includes(e.code));
 
 async function load(){loading=true;render();
- try{const [v,p,o]=await Promise.all([listAll(T.vei),listAll(T.pro),listAll(T.opp)]);
-  S={vei:v.map(mapVei),pro:p.map(mapPro),opp:o.map(mapOpp)};store.set('dash_cache',{S,at:Date.now()});err=null}
+ try{const [v,p,o,st]=await Promise.all([listAll(T.vei),listAll(T.pro),listAll(T.opp),listAll(T.st).catch(()=>[])]);
+  S={vei:v.map(mapVei),pro:p.map(mapPro),opp:o.map(mapOpp),st:st.map(r=>{const c=cells(r);return{sel:c[FS.sel]||'',lys:sel(c[FS.lys])||'',det:c[FS.det]||'',url:c[FS.url]||'',opp:c[FS.opp]||''}}).sort((a,b)=>a.sel.localeCompare(b.sel))};store.set('dash_cache',{S,at:Date.now()});err=null}
  catch(e){err=e;const c=store.get('dash_cache',null);if(c&&!S.pro.length)S=c.S}
  loading=false;render();flush()}
 
@@ -177,6 +179,7 @@ function home(){const d=new Date(),se=season(d);const act=S.pro.filter(p=>p.stat
    red?h('span',{class:'pill',style:'background:#3B1714;color:var(--red)'},red+' haster'):h('span',{class:'pill',style:'background:#12301F;color:var(--grn)'},'Alt i rute')),
   banners(),
   loading&&!S.pro.length?h('p',{class:'muted'},'Henter data fra Airtable…'):null,
+  statusRow(),
   h('button',{class:'vei',onclick:()=>{sheet={k:'vei',step:'who',who:lastWho,dato:today(),timer:1,notat:''};render()}},'Veiarbeid'),
   h('button',{class:'card',style:'border:0;text-align:left;display:flex;flex-direction:column;gap:4px',onclick:()=>{view={v:'log'};render()}},
    h('div',{class:'row between'},h('span',{style:'font-weight:700'},'Veiarbeid '+se.label),h('span',{class:'muted',style:'font-size:14px'},'Se logg ›')),
@@ -189,9 +192,14 @@ function home(){const d=new Date(),se=season(d);const act=S.pro.filter(p=>p.stat
   h('div',{class:'grid2'},st.map(x=>h('button',{class:'tile',style:'border-top-color:'+COL[x.s],onclick:()=>{view={v:'pro',id:x.p.id,tab:'To-do'};render()}},
    h('span',{style:'font-weight:700;font-size:18px'},x.p.navn),h('span',{class:'muted',style:'font-size:14px'},x.next),x.when?h('span',{style:'font-size:13px;font-weight:700;color:'+COL[x.s]},x.when):null))),
   inbox(),
-  h('form',{class:'row',onsubmit:e=>{e.preventDefault();const v=newPro.value.trim();if(v){addPro(v);newPro.value=''}}},
-   newPro=h('input',{class:'inp',placeholder:'Nytt prosjekt','aria-label':'Nytt prosjekt'}),h('button',{class:'ghost',type:'submit'},'Legg til')),
+  h('form',{class:'row',onsubmit:e=>{e.preventDefault();const v=newPro.value.trim();if(v){addPro(v);newPro.value='';drafts.pro=''}}},
+   newPro=h('input',{class:'inp',value:drafts.pro||'',oninput:e=>{drafts.pro=e.target.value},placeholder:'Nytt prosjekt','aria-label':'Nytt prosjekt'}),h('button',{class:'ghost',type:'submit'},'Legg til')),
   h('div',{class:'row',style:'justify-content:center'},h('button',{class:'link',onclick:load},'Oppdater'),h('button',{class:'link',onclick:()=>{if(confirmReset()){resetToken()}}},'Bytt nøkkel')))}
+function statusRow(){const l=S.st||[];if(!l.length)return null;const LC={'Grønn':'var(--grn)','Gul':'var(--yel)','Rød':'var(--red)'};
+ const when=l[0].opp?new Date(l[0].opp).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+ return h('div',{class:'col',style:'gap:6px'},h('div',{class:'row',style:'gap:8px'},l.map(s=>h('button',{class:'card',style:'flex:1;border:0;padding:10px;text-align:left;display:flex;flex-direction:column;gap:4px;border-left:6px solid '+(LC[s.lys]||'var(--border)'),onclick:()=>{if(view.st===s.sel&&s.url)window.open(s.url,'_blank');else{view.st=view.st===s.sel?null:s.sel;render()}}},
+  h('span',{style:'font-weight:700;font-size:14px'},s.sel),h('span',{class:'muted',style:'font-size:12px'},s.lys==='Grønn'?'OK':s.det.split(',')[0])))),
+  view.st?(()=>{const s=l.find(x=>x.sel===view.st);return h('div',{class:'muted',style:'font-size:13px'},s.det+(s.url?' · trykk igjen for å åpne Tripletex':''))})():h('div',{class:'muted',style:'font-size:12px'},'Tripletex sjekket '+when))}
 function inbox(){const l=S.opp.filter(o=>!o.pro&&o.type!=='Handleliste'&&!o.ferdig).sort((a,b)=>TYPES.indexOf(a.type)-TYPES.indexOf(b.type)||a.pri-b.pri);
  if(!l.length)return null;
  return h('div',{class:'card'},h('div',{class:'row between'},h('h2',null,'Uten prosjekt'),h('span',{class:'muted',style:'font-size:14px'},l.length+' åpne')),
@@ -206,8 +214,8 @@ function proView(){const p=S.pro.find(x=>x.id===view.id);if(!p){view={v:'home'};
   view.rename?h('form',{class:'row',onsubmit:e=>{e.preventDefault();const v=inp.value.trim();if(v){view.rename=false;updPro(p,{[FP.navn]:v},{navn:v})}}},inp=h('input',{class:'inp',value:p.navn,'aria-label':'Prosjektnavn'}),h('button',{class:'big',type:'submit',style:'flex:none;min-height:48px'},'Lagre')):h('h1',null,p.navn),
   banners(),
   h('div',{class:'tabs'},TYPES.map(t=>h('button',{class:'tab'+(view.tab===t?' on':''),onclick:()=>{view.tab=t;render()}},t+' ('+all.filter(o=>o.type===t&&!o.ferdig).length+')'))),
-  h('form',{class:'col',onsubmit:async e=>{e.preventDefault();const v=inp2.value.trim();if(!v)return;const ok=await addOpp({tekst:v,type:view.tab,pro:p.id,frist:view.tab==='To-do'?ex.value:'',antall:view.tab==='Handleliste'?ex.value:''});if(ok)inp2.value=''}},
-   h('div',{class:'row'},(inp2=h('input',{class:'inp',placeholder:view.tab==='Handleliste'?'Vare':view.tab==='Idé'?'Ny idé':'Ny oppgave','aria-label':'Ny'})),h('button',{class:'big',type:'submit',style:'flex:none;min-height:48px'},'+')),
+  h('form',{class:'col',onsubmit:async e=>{e.preventDefault();const v=inp2.value.trim();if(!v)return;const ok=await addOpp({tekst:v,type:view.tab,pro:p.id,frist:view.tab==='To-do'?ex.value:'',antall:view.tab==='Handleliste'?ex.value:''});if(ok){inp2.value='';drafts.opp=''}}},
+   h('div',{class:'row'},(inp2=h('input',{class:'inp',value:drafts.opp||'',oninput:e=>{drafts.opp=e.target.value},placeholder:view.tab==='Handleliste'?'Vare':view.tab==='Idé'?'Ny idé':'Ny oppgave','aria-label':'Ny'})),h('button',{class:'big',type:'submit',style:'flex:none;min-height:48px'},'+')),
    view.tab==='To-do'?h('label',{class:'row muted',style:'font-size:14px'},'Frist',ex=h('input',{type:'date',class:'inp',style:'flex:1'})):view.tab==='Handleliste'?(ex=h('input',{class:'inp',placeholder:'Antall eller butikk (valgfritt)','aria-label':'Antall'})):(ex={value:''},null)),
   h('div',null,list.length?list.map((o,i)=>item(o,list,i)):h('p',{class:'muted'},'Ingenting her ennå.')),
   done.length?h('details',null,h('summary',{class:'muted'},'Ferdige ('+done.length+')'),done.map(o=>item(o,null,0))):null,
@@ -222,12 +230,18 @@ function shopView(){const open=S.opp.filter(o=>o.type==='Handleliste'&&!o.ferdig
  return h('div',{class:'col',style:'gap:16px'},h('button',{class:'ghost',style:'align-self:flex-start',onclick:()=>{view={v:'home'};render()}},'‹ Tilbake'),h('h1',null,'Handleliste'),banners(),
   open.length?Object.keys(groups).map(k=>{const p=S.pro.find(x=>x.id===k);const l=groups[k].sort((a,b)=>a.pri-b.pri);return h('div',null,h('h2',{style:'margin-top:6px'},p?p.navn:'Uten prosjekt'),l.map(o=>item(o,null,0)))}):h('p',{class:'muted'},'Ingenting å kjøpe.'))}
 
-function logView(){const se=season(new Date());const l=S.vei.filter(v=>v.dato>=se.start&&v.dato<=se.end).sort((a,b)=>(b.dato+b.reg).localeCompare(a.dato+a.reg));
+function exportCsv(year){const l=S.vei.filter(v=>v.status!=='Annullert'&&v.dato.startsWith(year)).sort((a,b)=>a.dato.localeCompare(b.dato));
+ const q=s=>'"'+String(s==null?'':s).replace(/"/g,'""')+'"';const d=x=>x.split('-').reverse().join('.');
+ const rows=[['Dato','Person','Type','Turer','Timer','Beskrivelse','Notat'].join(';')].concat(l.map(v=>[d(v.dato),v.person,v.type,v.type==='Timearbeid'?'':(v.turer||1),v.timer?num(v.timer):'',q(v.besk),q(v.notat)].join(';')));
+ const blob=new Blob(['﻿'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'});const a=h('a',{href:URL.createObjectURL(blob),download:'Veiarbeid '+year+'.csv'});document.body.append(a);a.click();a.remove();toast(l.length+' føringer eksportert')}
+function logView(){const years=[...new Set(S.vei.map(v=>v.dato.slice(0,4)).filter(Boolean))].sort().reverse();const yr=view.year||String(new Date().getFullYear());
+ const se={start:yr+'-01-01',end:yr+'-12-31',label:yr};const l=S.vei.filter(v=>v.dato>=se.start&&v.dato<=se.end).sort((a,b)=>(b.dato+b.reg).localeCompare(a.dato+a.reg));
  return h('div',{class:'col',style:'gap:16px'},h('button',{class:'ghost',style:'align-self:flex-start',onclick:()=>{view={v:'home'};render()}},'‹ Tilbake'),h('h1',null,'Veiarbeid '+se.label),banners(),
+  h('div',{class:'row'},h('select',{class:'inp',style:'flex:1','aria-label':'År',onchange:e=>{view.year=e.target.value;render()}},(years.includes(yr)?years:[yr].concat(years)).map(y=>h('option',{value:y,selected:y===yr},y))),h('button',{class:'big',style:'flex:none;min-height:48px',onclick:()=>exportCsv(yr)},'Eksporter til Excel')),
   h('div',null,l.length?l.map(v=>h('div',{class:'item',style:v.status==='Annullert'?'opacity:.5':''},
    h('div',{style:'flex:1;min-width:0'},h('div',{style:'font-weight:600'+(v.status==='Annullert'?';text-decoration:line-through':'')},v.person+' · '+(v.type==='Timearbeid'?num(v.timer)+' t':v.type.replace('Brøyting ','Brøyting, ')+((v.turer||1)>1?' ×'+v.turer:''))),
     h('div',{class:'muted',style:'font-size:13px'},nice(v.dato)+(v.notat?' · '+v.notat:'')+(v.status==='Annullert'?' · annullert':''))),
-   v.status!=='Annullert'?h('button',{class:'ghost',style:'min-height:40px;font-size:14px',onclick:()=>{if(view.conf===v.id){view.conf=null;annuller(v)}else{view.conf=v.id;render()}}},view.conf===v.id?'Sikker?':'Annuller'):null)):h('p',{class:'muted'},'Ingen registreringer i år.')))}
+   v.status!=='Annullert'?h('button',{class:'ghost',style:'min-height:40px;font-size:14px',onclick:()=>{if(view.conf===v.id){view.conf=null;annuller(v)}else{view.conf=v.id;render()}}},view.conf===v.id?'Sikker?':'Annuller'):null)):h('p',{class:'muted'},'Ingen registreringer dette året.')))}
 
 function veiSheet(){const s=sheet;const close=()=>{sheet=null;render()};let body;
  if(s.step==='who')body=[h('div',{class:'row'},['Håvard','Far'].map(w=>h('button',{class:'chip'+(s.who===w?' on':''),onclick:()=>{s.who=w;lastWho=w;store.set('dash_who',w);render()}},w==='Håvard'?'Meg':'Far'))),
