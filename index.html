@@ -47,6 +47,8 @@ h2{margin:0;font-size:18px;font-weight:700}
 .banner{border-radius:12px;padding:12px 14px;font-size:14px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;z-index:20;font-weight:600;max-width:90vw}
 .vei{border:0;border-radius:14px;background:var(--amber);color:var(--onamber);height:100px;font-size:26px;font-weight:700;width:100%;display:flex;align-items:center;justify-content:center;gap:12px}
+.plain{width:100%;border:0;background:transparent;font-weight:600;font-size:16px;padding:4px 0;border-bottom:1px dashed transparent;border-radius:0}
+.plain:focus{outline:none;border-bottom-color:var(--amber)}
 .link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px;padding:8px;align-self:center}
 </style>
 </head>
@@ -223,9 +225,16 @@ function proView(){const p=S.pro.find(x=>x.id===view.id);if(!p){view={v:'home'};
   done.length?h('details',null,h('summary',{class:'muted'},'Ferdige ('+done.length+')'),done.map(o=>item(o,null,0))):null,
   h('button',{class:'ghost',style:'margin-top:20px;color:var(--muted)',onclick:()=>{if(view.arch){updPro(p,{[FP.status]:'Arkivert'},{status:'Arkivert'});view={v:'home'};render()}else{view.arch=true;render()}}},view.arch?'Trykk igjen for å fjerne':'Fjern prosjekt'))}
 
-function item(o,list,i,tag){const sub=[tag,o.frist?(o.frist<today()?'Forfalt ':'')+nice(o.frist):'',o.antall].filter(Boolean).join(' · ');
+async function updOpp(o,fields,local){const old={...o};Object.assign(o,local);render();try{await write('update_records_for_table',T.opp,[{id:o.id,fields}])}catch(e){Object.assign(o,old);render();toast(errText(e))}}
+function qty(s){const m=String(s||'').match(/^\s*(\d+)(.*)$/);return m?{n:+m[1],rest:m[2]}:{n:s?1:1,rest:s&&!/^\s*\d/.test(s)?' '+String(s).trim():''}}
+function plusOne(o){const q=qty(o.antall);const v=(o.antall?q.n+1:2)+(o.antall?q.rest:'');updOpp(o,{[FO.antall]:v},{antall:v})}
+function item(o,list,i,tag){const shop=o.type==='Handleliste';const sub=[tag,o.frist?(o.frist<today()?'Forfalt ':'')+nice(o.frist):'',shop?'':o.antall].filter(Boolean).join(' · ');
+ const txt=o.ferdig?h('div',{style:'font-weight:600;text-decoration:line-through;color:var(--muted)'},o.tekst):
+  h('input',{class:'plain',value:o.tekst,'aria-label':'Rediger tekst',onkeydown:e=>{if(e.key==='Enter')e.target.blur()},onchange:e=>{const v=e.target.value.trim();if(!v){e.target.value=o.tekst;return}if(v!==o.tekst)updOpp(o,{[FO.tekst]:v},{tekst:v})}});
  return h('div',{class:'item'},h('button',{class:'check'+(o.ferdig?' done':''),'aria-label':o.ferdig?'Marker som ikke ferdig':'Marker som ferdig',onclick:()=>toggle(o)},o.ferdig?'✓':''),
-  h('div',{style:'flex:1;min-width:0'},h('div',{style:'font-weight:600'+(o.ferdig?';text-decoration:line-through;color:var(--muted)':'')},o.tekst),sub?h('div',{class:'muted',style:'font-size:13px'},sub):null),
+  h('div',{style:'flex:1;min-width:0'},txt,sub?h('div',{class:'muted',style:'font-size:13px'},sub):null),
+  shop&&!o.ferdig&&o.antall?h('span',{style:'font-weight:700;color:var(--amber);min-width:28px;text-align:right'},String(o.antall)):null,
+  shop&&!o.ferdig?h('button',{class:'arrow','aria-label':'Én til',style:'font-size:20px;font-weight:700;color:var(--amber)',onclick:()=>plusOne(o)},'+'):null,
   list?h('button',{class:'arrow','aria-label':'Flytt opp',onclick:()=>move(list,i,-1)},'↑'):null,list?h('button',{class:'arrow','aria-label':'Flytt ned',onclick:()=>move(list,i,1)},'↓'):null)}
 
 function shopView(){const open=S.opp.filter(o=>o.type==='Handleliste'&&!o.ferdig);const groups={};open.forEach(o=>(groups[o.pro||'']=groups[o.pro||'']||[]).push(o));
@@ -268,7 +277,7 @@ function addSheet(){const s=sheet;const close=()=>{sheet=null;render()};let t;co
 
 // ---------- Start ----------
 (function(){const c=store.get('dash_cache',null);if(c)S=c.S;if(TOKEN)load();else{loading=false;render()}})();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&TOKEN)load()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&TOKEN&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))load()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
